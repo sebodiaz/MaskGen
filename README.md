@@ -13,6 +13,16 @@
 
 This is the reference implementation for our NeurIPS 2026 paper. It can be used on its own (`main.py`) or as a trainer for [nnU-Net](#nnu-net).
 
+### MaskGen in a nutshell
+
+Given a standard PyTorch training loop, MaskGen only adds the highlighted lines: load a frozen feature extractor, concatenate its features to the image, and randomly mask whole input channels during training (Fig. 2 of the paper).
+
+<p align="center">
+  <img src="media/pseudocode.png" alt="MaskGen pseudocode: a frozen feature extractor's features are concatenated to the images and input channels are masked with dropout3d before the trainable network" width="640"/>
+</p>
+
+In this repository, these lines are in `main.py` (training loop) and `nnunet_trainers/nnUNetTrainerMaskGen.py` (nnU-Net).
+
 If you have any questions about the paper, please contact `sdd@mit.edu`. If you encounter issues with the repo, please open an issue. Thanks!
 
 ## Table of Contents
@@ -232,7 +242,7 @@ MaskGen/
 ├── README.md
 ├── LICENSE
 ├── pyproject.toml          # project dependencies (uv.lock pins exact versions)
-├── media/teaser.png        # teaser figure
+├── media/                  # teaser and pseudocode figures
 ├── pretrained/
 │   └── anatomix.pth        # frozen anatomix feature extractor weights
 ├── main.py                 # entry point — training, validation, and testing
