@@ -9,7 +9,9 @@
   <img src="media/teaser.png" alt="Teaser figure"/>
 </p>
 
-This is the reference implementation for `MaskGen`. Please see the instructions below on how to use the codebase.
+**MaskGen** is a simple, theoretically grounded approach to domain generalization in 3D biomedical image segmentation: it concatenates frozen, domain-stable foundation-model features ([anatomix](https://github.com/neel-dey/anatomix)) to the scan and randomly masks input channels during training, so the network cannot ignore the stable features. It needs no domain labels and no test-time adaptation.
+
+This is the reference implementation for our NeurIPS 2026 paper. It can be used on its own (`main.py`) or as a trainer for [nnU-Net](#nnu-net).
 
 If you have any questions about the paper, please contact `sdd@mit.edu`. If you encounter issues with the repo, please open an issue. Thanks!
 
@@ -27,18 +29,20 @@ If you have any questions about the paper, please contact `sdd@mit.edu`. If you 
 ## Citation
 If you find this work useful, please cite:
 ```bibtex
-@article{diaz2025maskgen,
-  title={Why Invariance is Not Enough for Biomedical Domain Generalization and How to Fix It},
-  author={Diaz, S., Golland, P., Adalsteinsson, E., and Dey, Neel},
-  journal={arXiv preprint arXiv:2604.02564},
-  year={2025}
+@inproceedings{diaz2026maskgen,
+  title     = {Why Invariance is Not Enough for Biomedical Domain
+               Generalization and How to Fix It},
+  author    = {Diaz, Sebo and Golland, Polina and
+               Adalsteinsson, Elfar and Dey, Neel},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2604.02564}
 }
 ```
 
 
 ## Requirements
-- Please see the `pyproject.toml` file.
-- Do not use PyTorch 2.9.0 due to performance degradations in 3D convolutions.
+- Python 3.10+ and PyTorch 2.11+; see `pyproject.toml` for the full list. (Avoid PyTorch 2.9.0, which has slow 3D convolutions.)
 - Training runs on CUDA (recommended), Apple-silicon (MPS) or CPU; `--device auto` picks the best available.
 - [Weights & Biases](https://wandb.ai) logging is optional (see Setup).
 
@@ -226,7 +230,11 @@ When a training run is launched, a folder is created in a `./runs/` directory (c
 ```
 MaskGen/
 ├── README.md
-├── pyproject.toml          # project dependencies
+├── LICENSE
+├── pyproject.toml          # project dependencies (uv.lock pins exact versions)
+├── media/teaser.png        # teaser figure
+├── pretrained/
+│   └── anatomix.pth        # frozen anatomix feature extractor weights
 ├── main.py                 # entry point — training, validation, and testing
 ├── options.py              # argument parsing and run configuration
 ├── nnunet_trainers/
