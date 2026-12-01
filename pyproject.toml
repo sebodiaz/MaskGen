@@ -1,15 +1,20 @@
 [project]
-name = "arxiv-droprep"
+name = "maskgen"
 version = "0.1.0"
-description = "Add your description here"
+description = "MaskGen: domain-generalized biomedical image segmentation with masked stable representations"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "monai>=1.5.2",
     "nibabel>=5.4.2",
     "numpy>=2.2.6",
-    "ruff>=0.15.8",
     "torch>=2.11.0",
     "tqdm>=4.67.3",
-    "wandb>=0.25.1",
 ]
+
+[project.optional-dependencies]
+wandb = ["wandb>=0.25.1"]
+nnunet = ["nnunetv2>=2.8"]
+
+[dependency-groups]
+dev = ["ruff>=0.15.8"]
