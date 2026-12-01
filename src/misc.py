@@ -1,3 +1,4 @@
+import contextlib
 import torch
 import os
 import argparse
@@ -28,7 +29,10 @@ def build_training_stack(opts, compile_model=True, device="cuda:0"):
 
     # --- Optimizer & Scheduler ---
     optimizer = torch.optim.AdamW(
-        model.parameters(), lr=opts.lr, weight_decay=opts.weight_decay, fused=True
+        model.parameters(),
+        lr=opts.lr,
+        weight_decay=opts.weight_decay,
+        fused=str(device).startswith("cuda"),
     )
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, T_max=opts.max_steps
@@ -83,7 +87,7 @@ def save_checkpoint(
         "best_metric": best_metric,
         "args": vars(opts),
         "val_history": val_history,
-        "wandb_run_id": wandb.run.id if wandb_available and wandb.run else None,
+        "wandb_run_id": wandb.run.id if is_wandb_initialized() else None,
     }
     os.makedirs(save_dir, exist_ok=True)
     torch.save(checkpoint, os.path.join(save_dir, filename))
@@ -103,8 +107,20 @@ def is_wandb_initialized():
     return wandb_available and wandb.run is not None
 
 
-def setup_training(opts: argparse.Namespace):
-    pass
+def autocast(opts: argparse.Namespace):
+    """bfloat16 autocast on CUDA; full precision elsewhere."""
+    if str(opts.device).startswith("cuda"):
+        return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
+    return contextlib.nullcontext()
+
+
+def load_model_weights(model: torch.nn.Module, checkpoint_path: str, device):
+    """Loads the model weights stored in a training checkpoint into `model` (compiled or not)."""
+    checkpoint = torch.load(checkpoint_path, map_location=device)
+    state = {k.replace("_orig_mod.", ""): v for k, v in checkpoint["model_state_dict"].items()}
+    target = model._orig_mod if hasattr(model, "_orig_mod") else model
+    target.load_state_dict(state)
+    return checkpoint.get("step", None)
 
 
 def wandb_log(opts: argparse.Namespace, dice_scores: dict, step: int, log_val: float):
@@ -144,14 +160,18 @@ def load_feature_extractor(opts: argparse.Namespace):
             layer_index=opts.layer_index,
             norm=opts.norm_type,
         )
+        if not os.path.isfile(opts.anatomix_path):
+            raise FileNotFoundError(
+                f"anatomix weights not found at {opts.anatomix_path}. Download them with\n"
+                "  wget -O pretrained/anatomix.pth "
+                "https://raw.githubusercontent.com/neel-dey/anatomix/main/model-weights/anatomix.pth\n"
+                "or pass --anatomix_path."
+            )
         feat_ex.load_state_dict(
-            torch.load(
-                ".../pretrained/anatomix/anatomix.pth",
-                map_location="cpu",
-            ),
+            torch.load(opts.anatomix_path, map_location="cpu"),
             strict=True,
         )
-        feat_ex = torch.nn.Sequential(feat_ex, torch.nn.InstanceNorm3d(16))
+        feat_ex = torch.nn.Sequential(feat_ex, torch.nn.InstanceNorm3d(opts.feature_dim))
         feat_ex.eval()
         return feat_ex
     else:
